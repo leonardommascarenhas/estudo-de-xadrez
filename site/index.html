@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estudo de xadrez</title>
+<meta name="claude:search" content="Ferramenta de xadrez em português para revisar partidas e estudar aberturas. A pessoa cola um PGN, vê a avaliação do Stockfish, a classe de cada lance e a precisão, explora o livro de aberturas e treina linhas com repetição espaçada. Tabuleiro malva sobre fundo berinjela. Parecida com game review, analysis board, opening explorer e opening trainer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="estilo.css"></head>
+<body>
+<claude-header id="topo"><h1>Estudo de xadrez</h1><nav aria-label="Seções"><a id="a-revisao" href="#revisao">Revisão</a><a id="a-aberturas" href="#aberturas">Aberturas</a><a id="a-treino" href="#treino">Treino<span id="devidas" hidden></span></a><a id="a-partidas" href="#partidas">Partidas</a></nav></claude-header>
+<p id="carga">Carregando o tabuleiro e o livro de aberturas…</p>
+<main id="app" hidden>
+<section id="mesa" aria-label="Tabuleiro">
+  <div class="jog" id="pTopo"></div>
+  <div id="quadro"><div id="barra" role="img"><div id="barraB"></div><span id="barraT"></span></div><div id="tab" role="group"></div></div>
+  <div class="jog" id="pBase"></div>
+  <div id="nav"><button id="ini" aria-label="Início">⏮&#xFE0E;</button><button id="ant" aria-label="Lance anterior">◀&#xFE0E;</button><button id="seg" aria-label="Próximo lance">▶&#xFE0E;</button><button id="fim" aria-label="Fim">⏭&#xFE0E;</button><button id="girar">Girar</button></div>
+</section>
+<div id="painel">
+  <section id="motor" aria-label="Stockfish">
+    <div class="acoes"><button id="ligar" aria-pressed="false">Ligar Stockfish</button><button id="fundo" hidden>Ir mais fundo</button><label class="mini">Linhas <select id="mpv"><option>1<option>2<option>3<option>4<option>5</select></label><small id="prof"></small></div>
+    <ol id="linhas"></ol>
+  </section>
+  <section id="p-revisao">
+    <div id="variante" class="acoes" hidden><span>Variante sua</span><button id="voltar">Voltar à partida</button></div>
+    <div id="semJogo"><h2>Nenhuma partida aberta</h2><p>Importe uma partida para revisar lance a lance.</p><button class="cheio" id="irImportar">Importar partida</button></div>
+    <div id="comJogo">
+      <div id="coment" aria-live="polite"></div>
+      <svg id="graf" role="img" aria-label="Gráfico de avaliação"></svg>
+      <div id="resumo"></div>
+      <div id="prog" hidden><div class="trilho"><u id="progB"></u></div><small id="progT"></small></div>
+      <div class="acoes"><button class="cheio" id="analisar">Analisar partida</button><label class="mini">Perfil <select id="perfil"></select></label><button id="irImportar2">Outra partida</button></div>
+      <p id="jInfo"></p>
+    </div>
+    <ol id="lances" class="lances"></ol>
+  </section>
+  <section id="p-aberturas" hidden>
+    <h2 id="abNome"></h2><p id="abEco"></p>
+    <div class="acoes"><button class="cheio" id="addRep">Treinar esta linha</button><button id="zerar">Posição inicial</button></div>
+    <h3>Continuações</h3><p id="abQuem"></p><ol id="cont" class="lista"></ol>
+    <ol id="lancesA" class="lances"></ol>
+    <h3><label for="busca">Buscar abertura</label></h3><input id="busca" type="search" placeholder="Nome, ECO ou lances: siciliana, B90, e4 c5" autocomplete="off">
+    <p id="buscaT"></p><ol id="achados" class="lista rola"></ol>
+  </section>
+  <section id="p-treino" hidden>
+    <div id="sessao" aria-live="polite" hidden></div>
+    <h2>Seu repertório</h2>
+    <div id="repVazio"><p>Monte uma linha em Aberturas e toque em “Treinar esta linha”. Aqui o tabuleiro joga pelo adversário e você precisa lembrar os seus lances. O que você erra volta logo; o que acerta volta em 1, 3, 7, 14, 30 e 60 dias.</p><button class="cheio" id="irAb">Escolher uma abertura</button></div>
+    <button class="cheio" id="treinar" hidden></button>
+    <ol id="repLista" class="lista"></ol><p id="repOnde"></p>
+  </section>
+  <section id="p-partidas" hidden>
+    <h2>Importar do chess.com</h2>
+    <div class="pc">
+      <label for="usuarios">Usuários no chess.com, separados por vírgula</label><input id="usuarios" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="voce, seu_irmao">
+      <div class="acoes"><button class="cheio" id="salvarU">Salvar e importar</button><button id="sincronizar">Sincronizar agora</button></div>
+      <p id="syncT" role="status"></p>
+      <div class="acoes"><button id="analisar10">Analisar as 10 mais recentes</button><button id="pararFila" hidden>Parar análises</button><small id="filaT"></small></div>
+      <div class="acoes"><label class="mini">Núcleos do processador <select id="nucleos"></select></label><small id="motorT"></small></div>
+      <p id="redeT"></p>
+    </div>
+    <div class="web">
+    <label for="usuario">Usuário no chess.com</label><input id="usuario" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div id="meses" hidden><p>Baixe o arquivo de um mês e abra aqui embaixo:</p><div class="acoes" id="mesesL"></div></div>
+    </div>
+    <label for="arq">Arquivo .pgn, um ou vários</label><input id="arq" type="file" accept=".pgn,.txt,.json" multiple>
+    <label for="pgn">Ou cole o PGN</label><textarea id="pgn" rows="4" spellcheck="false" placeholder="No chess.com: Compartilhar, PGN, Copiar"></textarea>
+    <div class="acoes"><button class="cheio" id="importar">Importar</button><small id="impT"></small></div>
+    <div id="temJogos" hidden>
+      <div class="filtros"><label>Jogador <select id="jogador"></select></label><label>Cor <select id="fCor"><option value="">Todas<option value="w">Brancas<option value="b">Pretas</select></label><label>Ritmo <select id="fRitmo"><option value="">Todos<option>Bullet<option>Blitz<option>Rápida<option>Diário</select></label></div>
+      <div id="desemp"><h3>Aproveitamento por abertura</h3><ol id="fam"></ol></div>
+      <h3 id="jogosT"></h3><ol id="jogos" class="lista"></ol><button id="mais" hidden>Mostrar mais</button>
+      <p class="web">As partidas e análises ficam só neste navegador.</p><p class="pc">As partidas e análises ficam só neste PC.</p>
+    </div>
+  </section>
+</div>
+</main>
+<footer>Avaliação: <a href="https://github.com/nmrugg/stockfish.js">Stockfish 19 lite</a> (GPLv3). Livro: <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> (CC0). Peças: Colin M.L. Burnett (GPLv2+). As classes dos lances são aproximações e não batem exatamente com as do chess.com.</footer>
+<p id="aviso" role="status" hidden></p>
+<!--local-->
+<script type="module" src="app.js"></script>
+</body></html>

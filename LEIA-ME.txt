@@ -1,0 +1,23 @@
+ESTUDO DE XADREZ
+
+1. Extraia o zip inteiro para uma pasta sua, por exemplo Documentos.
+2. Abra Iniciar.bat. Na primeira vez ele baixa o Node.js e o Stockfish dos
+   sites oficiais (174 MB) para a pasta "motor". Nada é instalado no Windows.
+   Se o Windows avisar que o arquivo é desconhecido, escolha
+   "Mais informações" e "Executar assim mesmo".
+3. O navegador abre sozinho. Digite os usuários do chess.com e clique em
+   "Salvar e importar".
+
+Instalado pelo GitHub (git clone), o app busca a versão nova sozinho cada vez
+que você abre o Iniciar.bat. Suas partidas, análises e treino não são tocados.
+
+Deixe a janela preta aberta enquanto usa. Fechar a janela encerra o app.
+
+Suas partidas e análises ficam na pasta "dados". Para fazer backup, copie essa
+pasta com o app fechado. Para remover tudo, apague a pasta do app.
+
+No celular ou no PC do seu irmão, no mesmo Wi-Fi, use o endereço que aparece
+na janela preta. Se o firewall do Windows perguntar, permita só redes privadas.
+
+Licenças: Stockfish (GPLv3), peças de Colin M.L. Burnett (GPLv2+),
+chess.js (BSD-2), lichess-org/chess-openings (CC0).

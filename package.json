@@ -1,0 +1,9 @@
+{
+    "name": "estudo-de-xadrez",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node servidor/servidor.mjs",
+        "test": "node --test build/test.mjs"
+    }
+}
