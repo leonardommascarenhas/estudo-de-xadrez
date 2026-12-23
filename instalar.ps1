@@ -19,7 +19,13 @@ function Baixar($p) {
   Write-Host "Baixando $($p.nome)..."
   $final = Join-Path $motor $p.exe
   $tmp = "$final.baixando"
-  Invoke-WebRequest -Uri $p.url -OutFile $tmp -UseBasicParsing
+  $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+  if (Test-Path $curl) {
+    & $curl -L --fail --retry 3 --progress-bar -o $tmp $p.url
+    if ($LASTEXITCODE) { throw "nao consegui baixar (curl $LASTEXITCODE)." }
+  } else {
+    Invoke-WebRequest -Uri $p.url -OutFile $tmp -UseBasicParsing
+  }
   if ((Get-FileHash -Algorithm SHA256 -Path $tmp).Hash -ne $p.sha) {
     Remove-Item $tmp
     throw "O arquivo do $($p.nome) veio diferente do esperado e foi apagado."
