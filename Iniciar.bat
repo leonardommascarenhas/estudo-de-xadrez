@@ -11,6 +11,8 @@ if exist ".git" (
   exit /b
 )
 :preparar
+rem Aberto de um terminal PowerShell 7, o PowerShell do Windows herdaria os modulos errados.
+set "PSModulePath="
 powershell -NoProfile -ExecutionPolicy Bypass -File "instalar.ps1"
 if errorlevel 1 goto falhou
 "motor\node.exe" --disable-warning=ExperimentalWarning "servidor\servidor.mjs"
