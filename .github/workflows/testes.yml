@@ -32,8 +32,7 @@ jobs:
           git config --global user.name teste; git config --global user.email teste@example.com
           git switch -C main
           git clone -q --bare . $origem; git clone -q $origem $pc
-          $t = Get-Date; Push-Location $pc; cmd /c 'set PSModulePath=& powershell -NoProfile -ExecutionPolicy Bypass -File instalar.ps1' 2>$null; Pop-Location; "instalou em $(((Get-Date) - $t).TotalSeconds) s"
-          $p = Abrir; Start-Sleep 20; Get-Content "$pc\saida.log"; netstat -ano | Select-String ':3000 '; curl.exe -sv -m 5 http://localhost:3000/api/estado 2>&1; node build/fumaca.mjs; $r1 = $LASTEXITCODE; Fechar $p
+          $p = Abrir; node build/fumaca.mjs; $r1 = $LASTEXITCODE; Fechar $p
           if ($r1) { throw 'falhou na primeira abertura' }
           # a versão nova muda até o próprio Iniciar.bat
           (Get-Content Iniciar.bat -Raw).Replace("title Estudo", "rem $('x' * 300)`r`ntitle Estudo") | Set-Content -NoNewline Iniciar.bat

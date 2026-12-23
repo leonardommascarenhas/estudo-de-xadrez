@@ -2,7 +2,7 @@
 import {parseInfo,terminal,vez} from './core.js';
 export class Uci{
   constructor(){this.fila=Promise.resolve();this.ouvir=null;this.mpv=0}
-  recebe(t){for(const l of t.split(/\r?\n/))if(l)this.ouvir?.(l)}
+  recebe(t){for(const l of t.split(/[\r\n]+/))if(l)this.ouvir?.(l)}
   iniciar(opcoes){return new Promise((res,rej)=>{this.morreu=rej;
     this.ouvir=l=>{if(l.startsWith('id name '))this.nome=l.slice(8);
       if(l==='uciok'){for(const [k,v] of Object.entries(opcoes))this.manda(`setoption name ${k} value ${v}`);this.manda('isready')}

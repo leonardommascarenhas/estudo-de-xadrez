@@ -33,3 +33,6 @@ test('PGN múltiplo',()=>{const g='[Event "a"]\n[White "X"]\n\n1. e4 {[%clk 0:09
  A.equal(C.separarPgn('1. e4 e5').length,1);
  A.equal(C.lerPartida('1. e4 a6 2. e5 d5 3. exd6 a5 4. dxc7 a4 5. cxb8=Q Rxb8 6. Nf3 h6 7. Be2 h5 8. O-O *').sans.at(-1),'O-O')});
 test('repetição',()=>{const l=C.revisar({caixa:2},0,0);A.equal(l.proxima,7*864e5);A.equal(C.revisar(l,1,5).caixa,0)});
+test('linhas do motor no Windows, com \\r\\n cortado em qualquer ponto',async()=>{
+ const {Uci}=await import('../site/uci.js');const m=new Uci(),L=[];m.manda=()=>{};m.ouvir=l=>L.push(l);
+ m.recebe('id name X\r\nuciok\r');m.recebe('\nreadyok');A.deepEqual(L,['id name X','uciok','readyok'])});
