@@ -1,6 +1,6 @@
 # Estudo de xadrez
 
-Análise de partidas do chess.com com Stockfish, livro de aberturas e treino de linhas. Roda no PC, só para uso pessoal.
+Cursos de abertura treinados no tabuleiro, explorador de aberturas e análise de partidas do chess.com com Stockfish. Roda no PC, só para uso pessoal.
 
 ## Instalar no Windows
 
@@ -12,7 +12,7 @@ git clone https://github.com/leonardommascarenhas/estudo-de-xadrez.git
 
 Abra `Iniciar.bat` dentro da pasta. Na primeira vez ele baixa o Node.js e o Stockfish (174 MB) para `motor/`.
 
-Já usava a versão do zip? Feche o app e copie a pasta `dados` dela para dentro da pasta nova.
+Já usava a versão do zip? Feche o app e copie as pastas `dados` e `motor` dela para dentro da pasta nova.
 
 ## Atualizar
 
@@ -22,10 +22,11 @@ Já usava a versão do zip? Feche o app e copie a pasta `dados` dela para dentro
 
 ## Pastas
 
-- `site/`: telas e regras (classificação, precisão, livro). Os limiares ficam em `site/config.js`.
+- `site/`: telas e regras (cursos, treino, classificação, precisão, livro). Os limiares ficam em `site/config.js`.
 - `servidor/`: importação, banco SQLite, fila de análise e Stockfish.
-- `build/`: gerador do livro e testes (`npm test`).
+- `cursos/`: os cursos de abertura em texto. Depois de editar, rode `node build/cursos.mjs motor/stockfish`: ele confere os lances e grava `site/cursos.json`.
+- `build/`: geradores e testes (`npm test`).
 
 ## Licenças
 
-Stockfish e stockfish.js (GPLv3), peças de Colin M.L. Burnett (GPLv2+), chess.js (BSD-2), lichess-org/chess-openings (CC0).
+Stockfish e stockfish.js (GPLv3), peças de Colin M.L. Burnett (GPLv2+), chess.js (BSD-2), lichess-org/chess-openings (CC0), fonte Onest (OFL).

@@ -5,13 +5,15 @@ import {Motor,carregar} from './engine.js';
 import {Tabuleiro} from './tabuleiro.js';
 import {partidas,repertorio as rep,pref} from './dados.js';
 import {LOCAL,E,api,ouvir,MotorRemoto} from './local.js';
+import {criarEstudo} from './estudo.js';
 
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const FIG={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞'},fig=s=>esc(s).replace(/[KQRBN]/g,c=>`<span class="f">${FIG[c]}\uFE0E</span>`);
-const ABAS=['revisao','aberturas','treino','partidas'];
+const ABAS=['estudar','explorar','analisar','partidas'],ANTIGAS={revisao:'analisar',aberturas:'explorar',treino:'estudar',curso:'estudar'}; // curso é uma tela dentro de Estudar
+const abaDe=h=>ABAS.includes(h)?h:ANTIGAS[h];
 const PERFIS=LOCAL?CFG.perfisPc:CFG.perfis;
-const S={aba:'revisao',inicio:C.START,linha:[],ply:0,jogo:null,ramo:null,lado:'w',motor:false,mpv:pref.ler('mpv',3),fundo:false,perfil:pref.ler('perfil','profundo'),jogador:pref.ler('jogador',''),limite:60};
-let livro=new Map(),aberturas=[],jogos=[],T=null,vivoL=null,pedido=0,lote=null;
+const S={aba:'estudar',inicio:C.START,linha:[],ply:0,jogo:null,ramo:null,lado:'w',motor:false,mpv:pref.ler('mpv',3),fundo:false,perfil:pref.ler('perfil','profundo'),jogador:pref.ler('jogador',''),limite:60};
+let livro=new Map(),aberturas=[],jogos=[],vivoL=null,pedido=0,lote=null;
 
 const fenEm=(p=S.ply)=>p?S.linha[p-1].after:S.inicio;
 const uci=m=>m.from+m.to+(m.promotion||'');
@@ -22,7 +24,7 @@ const textoPv=ms=>ms.map((m,i)=>`${numero(m.before,i===0)?`<small>${numero(m.bef
 function aviso(t){const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.hidden=true,4500)}
 
 // ---------- tabuleiro e navegação
-const tab=new Tabuleiro($('tab'),m=>S.aba==='treino'&&T?lanceTreino(m):lance(m));
+const tab=new Tabuleiro($('tab'),m=>S.aba==='curso'?estudo.lance(m):lance(m));
 function lance(m){
   const c=new Chess(fenEm()),r=c.move(m),prox=S.linha[S.ply];
   if(prox?.san!==r.san){if(S.jogo&&S.ramo===null)S.ramo=S.ply;S.linha=[...S.linha.slice(0,S.ply),r]}
@@ -30,9 +32,9 @@ function lance(m){
 }
 function ir(p){p=Math.max(0,Math.min(S.linha.length,p));if(p===S.ply)return;S.ply=p;tudo()}
 function voltarPartida(){S.linha=S.jogo.lances;S.ply=S.ramo;S.ramo=null;tudo()}
-function abrirLinha(sans,ini=C.START){S.jogo=null;S.ramo=null;S.inicio=ini;S.linha=C.jogar(ini,sans);S.ply=S.linha.length;tudo()}
+function abrirLinha(sans,ini=C.START,quieto){S.jogo=null;S.ramo=null;S.inicio=ini;S.linha=C.jogar(ini,sans);S.ply=S.linha.length;if(!quieto)tudo()}
 function abrirJogo(j,ply=0){
-  j.lances||=C.jogar(j.ini,j.sans);S.jogo=j;S.ramo=null;S.inicio=j.ini;S.linha=j.lances;S.ply=ply;S.lado=j.pretas===S.jogador?'b':'w';T=null;irAba('revisao');carregarAnalise(j);
+  j.lances||=C.jogar(j.ini,j.sans);S.jogo=j;S.ramo=null;S.inicio=j.ini;S.linha=j.lances;S.ply=ply;S.lado=j.pretas===S.jogador?'b':'w';irAba('analisar');carregarAnalise(j);
 }
 async function carregarAnalise(j,denovo){ // no PC, a análise fica no banco
   if(!LOCAL||j.exemplo||!(denovo||j.temAn&&!j.an))return;
@@ -42,11 +44,11 @@ function classes(j){if(!j?.an)return [];return j.cl||=C.classificar(j.lances||=C
 const naPartida=()=>S.jogo&&(S.ramo===null||S.ply<=S.ramo);
 
 function pintaTab(){
-  if(S.aba==='treino'&&T){pintaTreino();return}
+  if(S.aba==='curso'){estudo.pintaTab();return}
   const ult=S.linha[S.ply-1],cl=naPartida()&&S.ply?classes(S.jogo)[S.ply-1]:null,k=cl&&CLASSES[cl.k],setas=[];
   const ruim=cl&&['imprecisao','erro','chance','blunder'].includes(cl.k);
-  if(ruim&&cl.melhor)setas.push({de:cl.melhor.slice(0,2),para:cl.melhor.slice(2,4),cor:'#5fae57d9'});
-  else if(S.aba!=='treino'&&S.aba!=='partidas'){const l=linhasAtuais()?.linhas?.[0];if(l?.pv?.[0])setas.push({de:l.pv[0].slice(0,2),para:l.pv[0].slice(2,4),cor:'#ff7a59cc'})}
+  if(ruim&&cl.melhor)setas.push({de:cl.melhor.slice(0,2),para:cl.melhor.slice(2,4),cor:'var(--setaB)'});
+  else{const l=linhasAtuais()?.linhas?.[0];if(l?.pv?.[0])setas.push({de:l.pv[0].slice(0,2),para:l.pv[0].slice(2,4),cor:'var(--seta)'})}
   tab.set({fen:fenEm(),lado:S.lado,ultimo:ult,setas,selo:k&&{casa:ult.to,s:k.s,c:k.c},anima:S.ply===pintaTab.p+1});pintaTab.p=S.ply;
   $('tab').setAttribute('aria-label',`Tabuleiro, ${C.vez(fenEm())==='w'?'brancas':'pretas'} jogam${ult?`, último lance ${ult.san}`:''}`);
 }
@@ -59,7 +61,7 @@ function linhasAtuais(){
 }
 async function vivo(){
   const id=++pedido;vivoL?.parar();
-  if(!S.motor||S.aba==='treino'||S.aba==='partidas')return;
+  if(!S.motor||!['analisar','explorar'].includes(S.aba))return;
   const pos=posicao(S.inicio,S.linha,S.ply);
   if(vivoR?.fen!==pos.fen)vivoR={fen:pos.fen,linhas:[],prof:0};
   try{
@@ -70,11 +72,11 @@ async function vivo(){
   }catch(e){if(id===pedido){vivoL?.fechar();vivoL=null;S.motor=false;aviso(LOCAL?e.message:'Não consegui iniciar o Stockfish neste navegador.');console.error(e);pintaMotor()}}
 }
 function pintaMotor(){
-  const r=linhasAtuais(),a=r?.linhas?.[0],v=a?C.ep(a):.5,tr=S.aba==='treino';
-  $('barra').style.visibility=a&&!tr?'visible':'hidden';$('barra').classList.toggle('inv',S.lado==='b');
+  const cu=S.aba==='curso',r=cu?null:linhasAtuais(),a=cu?estudo.pintaBarra():r?.linhas?.[0],v=a?C.ep(a):.5;
+  $('barra').classList.toggle('vazia',!a);$('barra').classList.toggle('inv',(cu?tab.e.lado:S.lado)==='b');
   $('barraB').style.height=v*100+'%';$('barraT').textContent=a?C.textoAval(a).replace('+','').replace('−',''):'';$('barraT').className=v>=.5?'b':'p';
   $('barra').setAttribute('aria-label',a?'Avaliação '+C.textoAval(a):'Sem avaliação');
-  $('ligar').setAttribute('aria-pressed',S.motor);$('ligar').textContent=S.motor?'Stockfish ligado':'Ligar Stockfish';
+  $('ligar').setAttribute('aria-checked',S.motor);
   $('fundo').hidden=!S.motor;$('fundo').setAttribute('aria-pressed',S.fundo);$('fundo').textContent=S.fundo?'Parar':'Ir mais fundo';
   $('prof').textContent=r?.prof?'profundidade '+r.prof:S.motor?'calculando…':'';
   $('linhas').innerHTML=r?r.linhas.map((l,i)=>`<li>${l.pv?`<button data-pv="${i}"><b class="${C.ep(l)>=.5?'b':'p'}">${C.textoAval(l)}</b><span>${textoPv(sanPv(fenEm(),l.pv))}</span></button>`:`<p>${l.mate===0?'Xeque-mate.':'Empate.'}</p>`}</li>`).join(''):'';
@@ -82,11 +84,11 @@ function pintaMotor(){
 // ---------- revisão
 function pintaRevisao(){
   const j=S.jogo;$('semJogo').hidden=!!j;$('comJogo').hidden=!j;
-  $('variante').hidden=S.ramo===null;
+  $('variante').hidden=S.ramo===null;if(S.aba==='curso')return;
   const topo=S.lado==='w'?'b':'w',pl=c=>{if(!j)return `<b>${c==='w'?'Brancas':'Pretas'}</b>`;const n=c==='w'?j.brancas:j.pretas,e=c==='w'?j.eloB:j.eloP;
     let rel='';if(j.relogios&&naPartida())for(let i=S.ply-1;i>=0;i--)if(j.lances[i].color===c){rel=j.relogios[i];break}
     return `<b>${esc(n)}</b>${e?` <span>${esc(e)}</span>`:''}${rel?`<time>${esc(rel.replace(/^0:/,''))}</time>`:''}`};
-  $('pTopo').innerHTML=pl(topo);$('pBase').innerHTML=pl(S.lado);
+  const linhaJ=c=>`<span class="fP ${c}K"></span>${pl(c)}`;$('pTopo').innerHTML=linhaJ(topo);$('pBase').innerHTML=linhaJ(S.lado);
   pintaLances();if(!j)return;
   const cl=classes(j),an=j.an,rod=LOCAL?E.atual?.id===j.id||E.fila.includes(j.id):lote?.jogo===j,ok=an&&(LOCAL||!rod);
   $('jInfo').innerHTML=`${esc([j.res,j.data,j.ritmo].filter(Boolean).join(' · '))}${j.ab?`<br>${esc(j.eco)} ${esc(C.nomePt(j.ab))}`:''}${j.exemplo?'<br>Partida de exemplo, já analisada.':''}${j.url?` · <a href="${esc(j.url)}" target="_blank" rel="noopener">abrir original</a>`:''}`;
@@ -102,10 +104,11 @@ function pintaRevisao(){
 }
 function pintaComentario(cl){
   const el=$('coment'),i=S.ply-1,c=naPartida()&&i>=0?cl[i]:null;
-  if(!c){el.innerHTML=S.ramo!==null&&S.ply>S.ramo?'<p>Você está em uma variante. Ligue o Stockfish para avaliar.</p>':S.jogo.an&&!S.ply?'<p>Avance com as setas do teclado ou toque em um lance.</p>':'';return}
+  const bal=(m,h)=>`<div class="fala"><span class="fP ${m?m.color+m.piece.toUpperCase():'wK'}"></span><div class="fB">${h}</div></div>`;
+  if(!c){el.innerHTML=S.ramo!==null&&S.ply>S.ramo?bal(S.linha[i],'<p>Ligue o Stockfish para avaliar esta variante.</p>'):S.jogo.an&&!S.ply?bal(null,'<p>Avance com as setas do teclado ou toque em um lance.</p>'):S.jogo.an?'':bal(null,'<p>Analise a partida para ver a classe de cada lance e onde ela virou.</p>');return}
   const m=S.jogo.lances[i],k=CLASSES[c.k],mel=!c.igual&&c.melhor&&!['livro','forcado'].includes(c.k)?S.jogo.an.pos[i].linhas[0]:null;
   const pt=Math.round(c.perda*100);
-  el.innerHTML=`<p><i style="background:${k.c}">${k.s}</i><b>${numero(m.before,true)} ${fig(m.san)}</b> ${k.n.toLowerCase()}${pt>=1&&!c.igual&&c.k!=='livro'?`, perdeu ${pt} ${pt===1?'ponto':'pontos'} de chance de vitória`:''}.</p>${mel?`<p>Melhor era <b>${fig(sanPv(m.before,mel.pv,1)[0]?.san||'')}</b> (${C.textoAval(mel)}): ${textoPv(sanPv(m.before,mel.pv,6))}</p>`:''}`;
+  el.innerHTML=bal(m,`<p><i style="background:${k.c}">${k.s}</i><b>${numero(m.before,true)} ${fig(m.san)}</b> ${k.n.toLowerCase()}${pt>=1&&!c.igual&&c.k!=='livro'?`, perdeu ${pt} ${pt===1?'ponto':'pontos'} de chance de vitória`:''}.</p>${mel?`<p>Melhor era <b>${fig(sanPv(m.before,mel.pv,1)[0]?.san||'')}</b> (${C.textoAval(mel)}): ${textoPv(sanPv(m.before,mel.pv,6))}</p>`:''}`);
 }
 function pintaLances(){
   const cl=S.jogo?classes(S.jogo):[];let h='';
@@ -114,17 +117,17 @@ function pintaLances(){
     const c=S.jogo&&(S.ramo===null||i<S.ramo)?cl[i]:null,k=c&&CLASSES[c.k];
     h+=`<button data-i="${i+1}"${i+1===S.ply?' aria-current="true"':''}${S.ramo!==null&&i>=S.ramo?' class="var"':''}>${fig(m.san)}${k&&!['melhor','excelente','bom','livro','forcado'].includes(c.k)?`<i style="background:${k.c}" title="${k.n}">${k.s}</i>`:''}</button>`;
   });
-  for(const id of ['lances','lancesA']){const l=$(id);l.innerHTML=h?h+'</li>':'<p>Mova as peças no tabuleiro para começar.</p>';
-    const a=l.querySelector('[aria-current]');if(a){const t=a.offsetTop-l.offsetTop;if(t<l.scrollTop||t>l.scrollTop+l.clientHeight-44)l.scrollTop=t-l.clientHeight/2}else l.scrollTop=0}
+  {const l=$('lances');l.innerHTML=h?h+'</li>':'<p>Mova as peças no tabuleiro para começar.</p>';
+    const a=l.querySelector('[aria-current]');if(a){const t=a.offsetTop;if(t<l.scrollTop||t>l.scrollTop+l.clientHeight-44)l.scrollTop=t-l.clientHeight/2}else l.scrollTop=0}
 }
 function pintaGrafico(){
   const g=$('graf'),j=S.jogo,a=j?.an;g.hidden=!a;if(!a)return;
   const W=g.clientWidth||340,H=90,n=j.sans.length,x=i=>i/n*W,cl=classes(j);
   const pts=a.pos.map((p,i)=>p?[x(i),H-C.ep(p.linhas[0])*H]:null).filter(Boolean);
   g.setAttribute('viewBox',`0 0 ${W} ${H}`);
-  g.innerHTML=(pts.length?`<path d="M${pts[0][0]},${H}L${pts.map(p=>p.map(v=>v.toFixed(1)).join()).join('L')}L${pts.at(-1)[0]},${H}Z" fill="#efe6ea"/>`:'')+`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#ff7a59" stroke-opacity=".6"/>`+
-    cl.map((c,i)=>c&&['brilhante','otimo','erro','chance','blunder'].includes(c.k)?`<circle cx="${x(i+1)}" cy="${H-C.ep(a.pos[i+1].linhas[0])*H}" r="4" fill="${CLASSES[c.k].c}" stroke="#2a2130"/>`:'').join('')+
-    (S.ramo===null?`<line x1="${x(S.ply)}" x2="${x(S.ply)}" y1="0" y2="${H}" stroke="#ff7a59" stroke-width="2"/>`:'');
+  g.innerHTML=(pts.length?`<path d="M${pts[0][0]},${H}L${pts.map(p=>p.map(v=>v.toFixed(1)).join()).join('L')}L${pts.at(-1)[0]},${H}Z" fill="var(--claro)"/>`:'')+`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="var(--sub)" stroke-opacity=".5"/>`+
+    cl.map((c,i)=>c&&['brilhante','otimo','erro','chance','blunder'].includes(c.k)?`<circle cx="${x(i+1)}" cy="${H-C.ep(a.pos[i+1].linhas[0])*H}" r="4" fill="${CLASSES[c.k].c}" stroke="var(--p1)"/>`:'').join('')+
+    (S.ramo===null?`<line x1="${x(S.ply)}" x2="${x(S.ply)}" y1="0" y2="${H}" stroke="var(--ac)" stroke-width="2"/>`:'');
 }
 function pintaProgresso({frac,texto}){$('progB').style.width=frac*100+'%';$('progT').textContent=texto}
 async function analisar(){
@@ -163,7 +166,8 @@ function pintaAberturas(){
   $('abQuem').textContent=tem?`Resultados de ${S.jogador} de ${S.lado==='w'?'brancas':'pretas'}. Gire o tabuleiro para trocar a cor.`:'Importe partidas para ver aqui seus resultados em cada lance.';
   $('cont').innerHTML=cont.length?cont.map(([s,n])=>{let d='';try{const c=new Chess(fen);const m=c.move(s);d=livro.get(C.chave(m.after))?.n||''}catch{}
     const g=meus.get(s);return `<li><button data-san="${esc(s)}"><b>${fig(s)}</b><span>${d?esc(nome&&C.familia(d)===C.familia(nome.n)&&d.includes(': ')?d.slice(d.indexOf(': ')+2):C.nomePt(d)):n?`${n} ${n===1?'linha':'linhas'} no livro`:'Fora do livro'}</span>${g?`<em title="${g.n} partidas"><u style="width:${g.p/g.n*100}%"></u></em><small>${Math.round(g.p/g.n*100)}% em ${g.n}</small>`:''}</button></li>`}).join(''):'<li><p>O livro termina aqui. Ligue o Stockfish para continuar explorando.</p></li>';
-  $('addRep').disabled=S.inicio!==C.START||S.ply<2;$('addRep').textContent=`Treinar esta linha de ${S.lado==='w'?'brancas':'pretas'}`;
+  $('addRep').disabled=S.inicio!==C.START||S.ply<2;$('addRep').textContent=`Salvar como linha de ${S.lado==='w'?'brancas':'pretas'}`;
+  $('abCurso').innerHTML=S.ply>1?estudo.noCurso(k).slice(0,3).map(c=>`<button data-cu="${c.id}">Treinar no curso ${esc(c.nome)}</button>`).join(''):'';
 }
 const POP=['Italian Game: Giuoco Piano','Ruy Lopez: Closed','Scotch Game: Classical Variation','Sicilian Defense: Najdorf Variation','Sicilian Defense: Dragon Variation','French Defense: Winawer Variation','Caro-Kann Defense: Advance Variation','Scandinavian Defense: Mieses-Kotroc Variation',"Queen's Gambit Declined: Exchange Variation",'London System',"King's Indian Defense: Orthodox Variation",'Nimzo-Indian Defense: Classical Variation'];
 function pintaBusca(){
@@ -175,43 +179,14 @@ function pintaBusca(){
 }
 const numerada=s=>s.split(' ').map((x,i)=>i%2?x:`${i/2+1}.${x}`).join(' ');
 
-// ---------- treino
-const linhaDe=l=>l.sans.split(' '),vencidas=()=>[...rep.linhas.values()].filter(l=>(l.proxima||0)<=Date.now()).sort((a,b)=>(a.proxima||0)-(b.proxima||0));
+// ---------- repertório próprio
 function addRep(){
-  const sans=S.linha.slice(0,S.ply).map(m=>m.san).join(' '),id=(S.lado+C.hash(sans));
+  const ms=S.linha.slice(0,S.ply);while(ms.length&&ms.at(-1).color!==S.lado)ms.pop();
+  if(!ms.length){aviso('Jogue pelo menos um lance seu antes de salvar.');return}
+  const sans=ms.map(m=>m.san).join(' '),id=S.lado+C.hash(sans);
   if(rep.linhas.has(id)){aviso('Essa linha já está no seu repertório.');return}
-  const a=C.nomeAbertura(S.linha.slice(0,S.ply),livro);
-  rep.salvar({id,cor:S.lado,sans,nome:a?a.n:'Linha própria',caixa:0,proxima:0,vezes:0,erros:0});aviso('Linha adicionada ao treino.');
-}
-function treinar(l,fila=[]){T={l,ms:C.jogar(C.START,linhaDe(l)),i:0,erros:0,aqui:0,fila,msg:''};adversario();tudo()}
-function adversario(){
-  const t=T;if(t.i>=t.ms.length){fimTreino();return}
-  if(t.ms[t.i].color===t.l.cor)return;
-  t.espera=true;setTimeout(()=>{if(T!==t)return;t.espera=false;t.i++;if(t.i>=t.ms.length)fimTreino();tudo()},t.i?450:700);
-}
-function fimTreino(){T.fim=true;const n=C.revisar(rep.linhas.get(T.l.id)||T.l,T.erros,Date.now());T.prox=Math.max(0,Math.round((n.proxima-Date.now())/864e5));rep.salvar(n)}
-function lanceTreino(m){
-  const t=T,certo=t.ms[t.i],fen=t.i?t.ms[t.i-1].after:C.START,r=new Chess(fen).move(m);
-  if(r.san===certo.san){t.i++;t.aqui=0;t.msg='';adversario();tudo();return}
-  t.aqui++;t.erros++;
-  const pre=t.ms.slice(0,t.i).map(x=>x.san).join(' '),outra=[...rep.linhas.values()].some(l=>l.cor===t.l.cor&&(l.sans+' ').startsWith((pre?pre+' ':'')+r.san+' '));
-  t.msg=`${fig(r.san)} ${outra?'está em outra linha sua, mas não nesta':'não é o lance desta linha'}.${t.aqui>1?` O lance é ${fig(certo.san)}.`:' Tente de novo.'}`;
-  if(outra)t.erros--;tudo();return false;
-}
-function pintaTreino(){
-  const t=T,ult=t.ms[t.i-1],c=t.ms[t.i];
-  tab.set({fen:ult?ult.after:C.START,lado:t.l.cor,ultimo:ult,trava:t.fim||t.espera,anima:true,setas:t.aqui>1&&c?[{de:c.from,para:c.to,cor:'#ff7a59cc'}]:[]});
-}
-function pintaPainelTreino(){
-  const v=vencidas(),todas=[...rep.linhas.values()].sort((a,b)=>a.nome.localeCompare(b.nome));
-  $('sessao').hidden=!T;$('treinar').hidden=!!T||!v.length;$('treinar').textContent=v.length===1?'Treinar 1 linha':`Treinar ${v.length} linhas`;
-  if(T){const n=T.ms.filter(m=>m.color===T.l.cor).length,f=T.ms.slice(0,T.i).filter(m=>m.color===T.l.cor).length;
-    $('sessao').innerHTML=`<h3>${esc(C.nomePt(T.l.nome))}</h3><p>${T.fim?(T.erros?`Linha completa, com ${T.erros} ${T.erros===1?'erro':'erros'}. Ela volta ainda hoje.`:`Linha completa sem erros. Próxima revisão em ${T.prox} ${T.prox===1?'dia':'dias'}.`):T.msg||(T.espera?'O adversário joga…':`Sua vez, de ${T.l.cor==='w'?'brancas':'pretas'}. Qual é o lance?`)}</p><div class="trilho"><u style="width:${f/n*100}%"></u></div>
-    <div class="acoes">${T.fim?`${T.fila.length?'<button class="cheio" data-t="prox">Próxima linha</button>':''}<button data-t="rep">Repetir</button>`:'<button data-t="dica">Mostrar lance</button>'}<button data-t="sair">Sair do treino</button></div>`}
-  $('repVazio').hidden=!!todas.length;
-  $('repOnde').textContent=todas.length?(rep.onde==='conta'?'Repertório salvo na sua conta.':rep.onde==='pc'?`Repertório ${S.jogador?'de '+S.jogador+' ':''}salvo neste PC.`:rep.onde==='falhou'?'Não consegui salvar a última mudança no PC.':'Repertório salvo só neste navegador.'):'';
-  $('repLista').innerHTML=todas.map(l=>{const d=Math.ceil(((l.proxima||0)-Date.now())/864e5);
-    return `<li><button data-l="${esc(l.id)}"><b>${esc(C.nomePt(l.nome))}</b><small>${l.cor==='w'?'Brancas':'Pretas'} · ${fig(numerada(l.sans))}</small><small>${d<=0?(l.vezes?'Revisar agora':'Nova'):`Volta em ${d} ${d===1?'dia':'dias'}`}</small></button><button class="x" data-x="${esc(l.id)}" aria-label="Remover linha">×</button></li>`}).join('');
+  const a=C.nomeAbertura(ms,livro);
+  rep.salvar({id,cor:S.lado,sans,nome:a?a.n:'Linha própria',caixa:0,proxima:0,vezes:0,erros:0});aviso('Linha salva. Ela aparece em Estudar, no Meu repertório.');
 }
 // ---------- partidas
 async function importar(txt){
@@ -252,7 +227,7 @@ function filtradas(){const cor=$('fCor').value,rit=$('fRitmo').value;return jogo
 function pintaPartidas(){
   pintaPc();const ns=nomes().slice(0,30);for(const u of [...E.usuarios].reverse()){const i=ns.findIndex(n=>n.toLowerCase()===u.toLowerCase());if(i>0)ns.unshift(...ns.splice(i,1))}if(S.jogador&&!ns.includes(S.jogador))ns.unshift(S.jogador);
   $('jogador').innerHTML='<option value="">Todos os jogadores</option>'+ns.map(n=>`<option${n===S.jogador?' selected':''}>${esc(n)}</option>`).join('');
-  $('temJogos').hidden=!jogos.length;
+  $('temJogos').hidden=!jogos.length;$('semJogos').hidden=!!jogos.length;
   const l=filtradas();
   $('fCor').disabled=!S.jogador;
   $('jogos').innerHTML=l.slice(0,S.limite).map(j=>{const c=eJogador(j.pretas)?'b':'w',p=S.jogador&&j.res?pontos(j,c):null;
@@ -268,28 +243,49 @@ function pintaLinks(){
     return `<a href="https://api.chess.com/pub/player/${u}/games/${x.getFullYear()}/${m}/pgn" target="_blank" rel="noopener">${m}/${x.getFullYear()}</a>`}).join('');
 }
 // ---------- geral
-function irAba(a){S.aba=a;if(a!=='treino')T=null;if(location.hash!=='#'+a)try{history.replaceState(null,'','#'+a)}catch{}tudo()}
+const estudo=criarEstudo({$,tab,rep,pref,fig,esc,aviso,irTela:a=>irAba(a),tudo:()=>tudo(),
+  partidas:()=>({jogos,souEu:eJogador,pontos,jogador:S.jogador}),
+  analisarPosicao(sans,lado){S.lado=lado;abrirLinha(sans);S.motor=true;irAba('explorar')}});
+function irAba(a){
+  if(S.aba==='curso'&&a!=='curso')estudo.parar();else if(a==='curso'&&S.aba!=='curso')estudo.voltar();
+  // o exemplo é só da análise: Explorar começa na posição inicial
+  if(a==='explorar'&&S.jogo?.exemplo&&S.ramo===null){irAba.exemplo=[S.jogo,S.ply];abrirLinha([],undefined,true)}
+  if(a==='analisar'&&!S.jogo&&!S.linha.length&&irAba.exemplo){const [j,p]=irAba.exemplo;S.jogo=j;S.inicio=j.ini;S.linha=j.lances;S.ply=p;S.lado='w'}
+  const muda=a!==S.aba;S.aba=a;const h='#'+(a==='curso'?'curso/'+estudo.curso:a);
+  if(location.hash!==h)try{history[muda&&!irAba.inicio?'pushState':'replaceState'](null,'',h)}catch{}
+  if(muda)scrollTo(0,0);tudo();
+}
+function pelaBarra(){ // endereço mudou: voltar, avançar ou um link da página
+  const h=location.hash.slice(1),cu=h.startsWith('curso/')&&h.slice(6);irAba.inicio=true;
+  if(cu){if(cu!==estudo.curso){if(!estudo.abrirCurso(cu))irAba('estudar')}else if(S.aba!=='curso')irAba('curso')}else{const a=abaDe(h);if(a&&a!==S.aba)irAba(a)}
+  irAba.inicio=false;
+}
+function pintaDevidas(){const n=estudo.devidas().length;$('devidas').innerHTML=`<b>${n}</b> para revisar`;$('devidas').hidden=!n}
 function tudo(){
-  for(const a of ABAS){$('p-'+a).hidden=a!==S.aba;$('a-'+a).setAttribute('aria-current',a===S.aba?'page':'false')}
-  $('motor').hidden=S.aba==='treino'||S.aba==='partidas';$('nav').hidden=S.aba==='treino'&&!!T;
-  if(S.aba==='aberturas')pintaAberturas();if(S.aba==='treino')pintaPainelTreino();if(S.aba==='partidas')pintaPartidas();
-  pintaRevisao();if(S.aba==='treino'&&T){$('pTopo').innerHTML='<b>Adversário</b>';$('pBase').innerHTML='<b>Você</b>'}
-  pintaTab();pintaMotor();if(S.motor&&!(vivoR?.fen===fenEm()&&(vivoR.fim||vivoL?.buscando)))vivo();
-  const n=vencidas().length;$('devidas').textContent=n||'';$('devidas').hidden=!n;
+  const mesa=['curso','explorar','analisar'].includes(S.aba);document.body.dataset.tela=S.aba;
+  for(const a of ABAS)$('a-'+a).setAttribute('aria-current',a===S.aba||a==='estudar'&&S.aba==='curso'?'page':'false');
+  $('t-estudar').hidden=S.aba!=='estudar';$('t-mesa').hidden=!mesa;$('t-partidas').hidden=S.aba!=='partidas';
+  for(const a of ['curso','explorar','analisar'])$('p-'+a).hidden=a!==S.aba;
+  $('motor').hidden=S.aba==='curso';$('pTopo').hidden=$('pBase').hidden=S.aba!=='analisar';$('passos').hidden=S.aba!=='curso';
+  if(S.aba==='estudar')estudo.pintaCatalogo();if(S.aba==='explorar')pintaAberturas();if(S.aba==='partidas')pintaPartidas();
+  if(mesa){if(S.aba==='curso')estudo.pinta();else pintaRevisao();pintaTab();pintaMotor()}
+  if(S.motor&&(S.aba==='explorar'||S.aba==='analisar')&&!(vivoR?.fen===fenEm()&&(vivoR.fim||vivoL?.buscando)))vivo();
+  else if(S.aba==='curso'||!mesa){pedido++;vivoL?.parar()}
+  pintaDevidas();
 }
 const clique=(id,sel,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest(sel);if(b)f(b)});
-document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();irAba(a.hash.slice(1))}});
-addEventListener('hashchange',()=>{const a=location.hash.slice(1);if(ABAS.includes(a)&&a!==S.aba)irAba(a)});
+addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a){e.preventDefault();irAba(a.getAttribute('href').slice(1))}});
+addEventListener('hashchange',pelaBarra);addEventListener('popstate',pelaBarra);
 $('ini').onclick=()=>ir(0);$('ant').onclick=()=>ir(S.ply-1);$('seg').onclick=()=>ir(S.ply+1);$('fim').onclick=()=>ir(S.linha.length);
 $('girar').onclick=()=>{S.lado=S.lado==='w'?'b':'w';tudo()};$('voltar').onclick=voltarPartida;
 $('zerar').onclick=()=>abrirLinha([]);
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||T)return;
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(S.aba==='curso'){estudo.tecla(e);return}if(S.aba!=='analisar'&&S.aba!=='explorar')return;
   const k={ArrowLeft:()=>ir(S.ply-1),ArrowRight:()=>ir(S.ply+1),Home:()=>ir(0),End:()=>ir(S.linha.length),f:()=>$('girar').click()}[e.key];if(k){e.preventDefault();k()}});
 $('ligar').onclick=()=>{S.motor=!S.motor;S.fundo=false;if(!S.motor){pedido++;vivoL?.parar();vivoR=null}tudo()};
 $('fundo').onclick=()=>{S.fundo=!S.fundo;if(S.fundo)vivo();else{pedido++;vivoL?.parar()}pintaMotor()};
 $('mpv').value=S.mpv;$('mpv').onchange=e=>{S.mpv=+e.target.value;pref.gravar('mpv',S.mpv);vivo()};
 clique('linhas','[data-pv]',b=>{const u=linhasAtuais().linhas[+b.dataset.pv].pv[0];lance({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})});
-for(const id of ['lances','lancesA'])clique(id,'[data-i]',b=>ir(+b.dataset.i));
+clique('lances','[data-i]',b=>ir(+b.dataset.i));clique('abCurso','[data-cu]',b=>estudo.abrirCurso(b.dataset.cu));
 clique('resumo','[data-k]',b=>{const [k,c]=b.dataset.k.split(':'),ix=classes(S.jogo).flatMap((x,i)=>x?.k===k&&S.jogo.lances[i].color===c?[i+1]:[]);if(S.ramo!==null)voltarPartida();ir(ix.find(i=>i>S.ply)||ix[0])});
 $('graf').addEventListener('click',e=>{const r=$('graf').getBoundingClientRect();if(S.ramo!==null)voltarPartida();ir(Math.round((e.clientX-r.left)/r.width*S.jogo.sans.length))});
 $('perfil').innerHTML=Object.entries(PERFIS).map(([k,p])=>`<option value="${k}">${p.nome}</option>`).join('');$('perfil').value=S.perfil;
@@ -297,11 +293,6 @@ $('perfil').onchange=e=>{S.perfil=e.target.value;pref.gravar('perfil',S.perfil)}
 $('irImportar').onclick=$('irImportar2').onclick=()=>irAba('partidas');
 clique('cont','[data-san]',b=>lance(b.dataset.san));$('addRep').onclick=addRep;$('busca').oninput=pintaBusca;
 clique('achados','[data-ab]',b=>abrirLinha(b.dataset.ab.split(' ')));
-$('treinar').onclick=()=>{const [a,...r]=vencidas();if(a)treinar(a,r.map(l=>l.id))};$('irAb').onclick=()=>irAba('aberturas');
-clique('sessao','[data-t]',b=>{const t=b.dataset.t;if(t==='sair'){T=null;tudo()}if(t==='rep')treinar(rep.linhas.get(T.l.id)||T.l,T.fila);
-  if(t==='dica'&&!T.espera){T.aqui=2;T.erros++;T.msg=`O lance é ${fig(T.ms[T.i].san)}.`;tudo()}
-  if(t==='prox'){const f=T.fila.filter(i=>rep.linhas.has(i)),l=rep.linhas.get(f[0]);if(l)treinar(l,f.slice(1));else{T=null;tudo()}}});
-$('repLista').addEventListener('click',e=>{const x=e.target.closest('[data-x]'),l=e.target.closest('[data-l]');if(x){if(T?.l.id===x.dataset.x)T=null;rep.apagar(x.dataset.x)}else if(l)treinar(rep.linhas.get(l.dataset.l))});
 $('importar').onclick=()=>importar($('pgn').value);
 const arquivos=async fs=>{const t=[];for(const f of fs)t.push(await f.text());for(const x of t)await importar(x)};
 $('arq').onchange=async e=>{await arquivos(e.target.files);e.target.value=''};
@@ -319,26 +310,27 @@ $('analisar10').onclick=()=>{const l=filtradas().filter(j=>!j.temAn&&!E.fila.inc
 async function evento(t,d){
   if(t==='caiu'){aviso('O app no PC não está respondendo. Confira se a janela dele está aberta.');return}
   if(t==='falha')aviso(d.texto);
-  if(t==='partidas'){await recarregar();if(S.aba==='partidas')pintaPartidas();if(S.aba==='aberturas')pintaAberturas()}
+  if(t==='partidas'){await recarregar();if(S.aba==='partidas')pintaPartidas();if(S.aba==='explorar')pintaAberturas()}
   if(t==='analisada'){const j=jogos.find(j=>j.id===d.id);if(j){j.temAn=true;j.an=null;j.cl=null;if(S.jogo===j)await carregarAnalise(j,true)}if(S.aba==='partidas')pintaPartidas()}
   if(t==='estado'&&S.aba==='partidas')pintaPc();
-  if(S.aba==='revisao'&&(t==='estado'||t==='progresso')&&S.jogo)pintaRevisao();
+  if(S.aba==='analisar'&&(t==='estado'||t==='progresso')&&S.jogo)pintaRevisao();
 }
 const ro=new ResizeObserver(()=>pintaGrafico());ro.observe($('graf').parentElement);
 
 async function iniciar(d){
   const js=f=>fetch(f).then(r=>{if(!r.ok)throw Error(f+' '+r.status);return r.json()});
-  const [lv,ab,ex,js2]=await Promise.all([js('livro.json'),js('aberturas.json'),js('exemplo.json').catch(()=>[]),LOCAL?api('estado').then(e=>{Object.assign(E,e);return api('partidas')}):partidas.todas()]);
-  livro=C.lerLivro(lv);aberturas=ab.map(a=>[...a,C.semAcento(`${a[0]} ${a[1]} ${C.nomePt(a[1])} ${a[2]}`)]);
+  const [lv,ab,cu,ex,js2]=await Promise.all([js('livro.json'),js('aberturas.json'),js('cursos.json'),js('exemplo.json').catch(()=>[]),LOCAL?api('estado').then(e=>{Object.assign(E,e);return api('partidas')}):partidas.todas()]);
+  livro=C.lerLivro(lv);estudo.cursos=cu;aberturas=ab.map(a=>[...a,C.semAcento(`${a[0]} ${a[1]} ${C.nomePt(a[1])} ${a[2]}`)]);
   jogos=js2.sort((a,b)=>b.ord.localeCompare(a.ord));for(const x of document.querySelectorAll(LOCAL?'.web':'.pc'))x.remove();if(LOCAL)escolheJogador();pintaBusca();pintaLinks();
-  rep.aoMudar=()=>{if(S.aba==='treino')pintaPainelTreino();const n=vencidas().length;$('devidas').textContent=n||'';$('devidas').hidden=!n};
-  const h=location.hash.slice(1),aba=ABAS.includes(d?.aba)?d.aba:ABAS.includes(h)?h:LOCAL&&!E.usuarios.length?'partidas':'revisao',j=jogos.find(j=>j.id===d?.jogo)||jogos.find(j=>j.an||j.temAn)||ex[0]&&{...ex[0],exemplo:true};
+  rep.aoMudar=()=>{if(S.aba==='estudar')estudo.pintaCatalogo();if(S.aba==='curso')estudo.pinta();pintaDevidas()};
+  const h=location.hash.slice(1),cur=d?.curso||(h.startsWith('curso/')?h.slice(6):''),aba=abaDe(d?.aba)||abaDe(h)||'estudar',j=jogos.find(j=>j.id===d?.jogo)||jogos.find(j=>j.an||j.temAn)||ex[0]&&{...ex[0],exemplo:true};
   if(j)abrirJogo(j,j.exemplo&&!d?Math.min(ex[0].abre||0,j.sans.length):Math.min(d?.ply||0,j.sans.length));
   if(d?.linha)abrirLinha(d.linha);
   if(d?.pgn)$('pgn').value=d.pgn;
-  irAba(aba);$('carga').hidden=true;$('app').hidden=false;tudo();if(LOCAL){rep.trocar(S.jogador);ouvir(evento)}else rep.ligar();
+  if(LOCAL){await rep.trocar(S.jogador);ouvir(evento)}else rep.ligar();
+  $('carga').hidden=true;$('app').hidden=false;irAba.inicio=true;if(!cur||!estudo.abrirCurso(cur))irAba(aba);irAba.inicio=false;tudo();
 }
 const hot=globalThis.claude?.hot;
-hot?.snapshot?.(()=>({aba:S.aba,jogo:S.jogo?.id,ply:S.ply,linha:S.jogo?null:S.linha.map(m=>m.san),pgn:$('pgn').value}));
+hot?.snapshot?.(()=>({aba:S.aba,curso:S.aba==='curso'?estudo.curso:null,jogo:S.jogo?.id,ply:S.ply,linha:S.jogo?null:S.linha.map(m=>m.san),pgn:$('pgn').value}));
 const comeca=d=>iniciar(d&&d.aba?d:null).catch(e=>{console.error(e);$('carga').textContent='Não consegui carregar o livro de aberturas. Recarregue a página.'});
 if(hot?.ready)hot.ready(comeca);else comeca(hot?.data);

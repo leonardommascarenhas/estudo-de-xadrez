@@ -65,7 +65,7 @@ async function sinc(){
 }
 // ---------- HTTP
 function privado(ip){ip=ip.replace(/^::ffff:/,'');return ip==='::1'||/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)||/^f[cd]|^fe80/i.test(ip)}
-const TIPOS={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',wasm:'application/wasm'};
+const TIPOS={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',wasm:'application/wasm',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain; charset=utf-8'};
 const corpo=req=>new Promise((ok,no)=>{const p=[];let n=0;req.on('data',c=>{n+=c.length;if(n>60e6){no(Error('arquivo grande demais'));req.destroy()}else p.push(c)});req.on('end',()=>{try{ok(JSON.parse(Buffer.concat(p).toString()||'{}'))}catch{no(Error('pedido inválido'))}});req.on('error',no)});
 const FEN=/^[pnbrqkPNBRQK1-8/]{15,90} [wb] [KQkqA-Ha-h-]{1,4} (-|[a-h][36]) \d{1,4} \d{1,5}$/;
 const rotas={

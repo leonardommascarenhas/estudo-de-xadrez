@@ -1,26 +1,56 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estudo de xadrez</title>
-<meta name="claude:search" content="Ferramenta de xadrez em português para revisar partidas e estudar aberturas. A pessoa cola um PGN, vê a avaliação do Stockfish, a classe de cada lance e a precisão, explora o livro de aberturas e treina linhas com repetição espaçada. Tabuleiro malva sobre fundo berinjela. Parecida com game review, analysis board, opening explorer e opening trainer.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css"></head>
+<meta name="theme-color" content="#101415">
+<meta name="claude:search" content="Ferramenta de xadrez em português para estudar aberturas e analisar partidas. Quinze cursos de abertura com linhas explicadas, treinadas no tabuleiro com repetição espaçada, sequência e modo contra o relógio. A pessoa também cola um PGN e vê a avaliação do Stockfish, a classe de cada lance e a precisão. Tabuleiro marfim e verde-azulado sobre fundo quase preto, botões âmbar. Parecida com opening trainer, chess course, game review e opening explorer.">
+<link rel="icon" href="icone.svg"><link rel="stylesheet" href="estilo.css"></head>
 <body>
-<claude-header id="topo"><h1>Estudo de xadrez</h1><nav aria-label="Seções"><a id="a-revisao" href="#revisao">Revisão</a><a id="a-aberturas" href="#aberturas">Aberturas</a><a id="a-treino" href="#treino">Treino<span id="devidas" hidden></span></a><a id="a-partidas" href="#partidas">Partidas</a></nav></claude-header>
-<p id="carga">Carregando o tabuleiro e o livro de aberturas…</p>
-<main id="app" hidden>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-torre" viewBox="0 0 24 24"><path d="M5 3h3v2.5h2.4V3h3.2v2.5H16V3h3v6.2l-2.6 2V17H7.600v-5.800L5 9.200zM5 18.600h14V21H5z" fill="currentColor"/></symbol>
+<symbol id="i-aprender" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.700v13.600c3.500-.2 6.500.3 8.500 1.900 2-1.600 5-2.100 8.500-1.900V4.700C17 4.500 14 5 12 6.500zm0 0V20"/></symbol>
+<symbol id="i-praticar" viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l5-5m0 0V3.800L14.500 6.300 17 7l.7 2.500L20.200 7z"/></symbol>
+<symbol id="i-sequencia" viewBox="0 0 24 24"><path d="M12 3c.6 3.200 5.800 5.200 5.800 10.700A5.800 5.800 0 0 1 12 20.500a5.800 5.800 0 0 1-5.800-5.800c0-2.500 1.300-3.900 2.400-5.200.4 1.500 1 2.100 1.900 2.500C10 9 10.500 5.500 12 3z"/></symbol>
+<symbol id="i-relogio" viewBox="0 0 24 24"><path d="M12 6a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15zm0 3.500v4l2.500 1.700M9.500 3h5M12 3v3"/></symbol>
+<symbol id="i-dica" viewBox="0 0 24 24"><path d="M9 17.500c0-2.300-3-3.700-3-7.500a6 6 0 0 1 12 0c0 3.800-3 5.200-3 7.500zM9.800 21h4.400"/></symbol>
+<symbol id="i-modo" viewBox="0 0 24 24"><path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/></symbol>
+<symbol id="i-ant" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-seg" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-ini" viewBox="0 0 24 24"><path d="M18 5l-7 7 7 7M6.500 5v14"/></symbol><symbol id="i-fim" viewBox="0 0 24 24"><path d="M6 5l7 7-7 7M17.500 5v14"/></symbol>
+<symbol id="i-girar" viewBox="0 0 24 24"><path d="M7 20V5M3.500 8.500L7 5l3.500 3.500M17 4v15M13.500 15.500L17 19l3.500-3.500"/></symbol>
+<symbol id="i-busca" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20.500 20.500"/></symbol>
+<symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-som" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol><symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM16 9.500l5 5M21 9.500l-5 5"/></symbol>
+<symbol id="i-certo" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+</defs></svg>
+<claude-header id="topo"><h1><a href="#estudar"><svg><use href="#i-torre"/></svg><span>Estudo de xadrez</span></a></h1><nav aria-label="Seções"><a id="a-estudar" href="#estudar">Estudar</a><a id="a-explorar" href="#explorar">Explorar</a><a id="a-analisar" href="#analisar">Analisar</a><a id="a-partidas" href="#partidas">Partidas</a></nav><button id="devidas" hidden></button></claude-header>
+<p id="carga">Carregando o tabuleiro e os cursos…</p>
+<div id="app" hidden>
+
+<main id="t-estudar" class="folha" hidden>
+  <div id="hoje"></div>
+  <div class="barraF"><div class="seg" role="group" aria-label="Cor"><button data-cor="">Todas</button><button data-cor="w">Brancas</button><button data-cor="b">Pretas</button></div>
+    <label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="buscaC" type="search" placeholder="Buscar curso" aria-label="Buscar curso" autocomplete="off"></label></div>
+  <div id="catalogo"></div>
+</main>
+
+<main id="t-mesa" hidden>
 <section id="mesa" aria-label="Tabuleiro">
+  <div id="passos" hidden></div>
   <div class="jog" id="pTopo"></div>
-  <div id="quadro"><div id="barra" role="img"><div id="barraB"></div><span id="barraT"></span></div><div id="tab" role="group"></div></div>
+  <div id="quadro"><div id="barra" role="img"><div id="barraB"></div><span id="barraT"></span></div><div id="tabM"><div id="tab" role="group"></div><div id="festa" aria-hidden="true"></div></div></div>
   <div class="jog" id="pBase"></div>
-  <div id="nav"><button id="ini" aria-label="Início">⏮&#xFE0E;</button><button id="ant" aria-label="Lance anterior">◀&#xFE0E;</button><button id="seg" aria-label="Próximo lance">▶&#xFE0E;</button><button id="fim" aria-label="Fim">⏭&#xFE0E;</button><button id="girar">Girar</button></div>
 </section>
 <div id="painel">
-  <section id="motor" aria-label="Stockfish">
-    <div class="acoes"><button id="ligar" aria-pressed="false">Ligar Stockfish</button><button id="fundo" hidden>Ir mais fundo</button><label class="mini">Linhas <select id="mpv"><option>1<option>2<option>3<option>4<option>5</select></label><small id="prof"></small></div>
-    <ol id="linhas"></ol>
+  <section id="p-curso" hidden>
+    <header id="cuTopo"></header>
+    <div class="abas" role="group" aria-label="Partes do curso"><button data-parte="treino">Treino</button><button data-parte="linhas">Linhas</button><button data-parte="partidas">Suas partidas</button></div>
+    <div class="miolo" id="cuTreino"><div id="placar" hidden></div><div id="fala" aria-live="polite"></div><div id="fimT"></div><div id="modos"></div></div>
+    <div class="miolo" id="cuLinhas" hidden></div>
+    <div class="miolo" id="cuPartidas" hidden></div>
+    <footer class="ferr" id="cuFerr"><button class="q" id="cuSom" aria-label="Som"></button><button id="cuModo"><svg class="ic"><use href="#i-modo"/></svg>Modo</button><button id="cuDica"><svg class="ic"><use href="#i-dica"/></svg>Dica</button><span></span><button class="q" id="cuAnt" aria-label="Lance anterior"><svg class="ic"><use href="#i-ant"/></svg></button><button class="q" id="cuSeg" aria-label="Próximo lance"><svg class="ic"><use href="#i-seg"/></svg></button></footer>
   </section>
-  <section id="p-revisao">
-    <div id="variante" class="acoes" hidden><span>Variante sua</span><button id="voltar">Voltar à partida</button></div>
+
+  <section id="p-analisar" hidden><div class="miolo">
+    <div id="variante" class="nota" hidden><span>Você saiu da partida e está em uma variante.</span><button id="voltar">Voltar à partida</button></div>
     <div id="semJogo"><h2>Nenhuma partida aberta</h2><p>Importe uma partida para revisar lance a lance.</p><button class="cheio" id="irImportar">Importar partida</button></div>
     <div id="comJogo">
       <div id="coment" aria-live="polite"></div>
@@ -30,50 +60,57 @@
       <div class="acoes"><button class="cheio" id="analisar">Analisar partida</button><label class="mini">Perfil <select id="perfil"></select></label><button id="irImportar2">Outra partida</button></div>
       <p id="jInfo"></p>
     </div>
-    <ol id="lances" class="lances"></ol>
-  </section>
-  <section id="p-aberturas" hidden>
-    <h2 id="abNome"></h2><p id="abEco"></p>
-    <div class="acoes"><button class="cheio" id="addRep">Treinar esta linha</button><button id="zerar">Posição inicial</button></div>
+  </div></section>
+
+  <section id="p-explorar" hidden><div class="miolo">
+    <h2 id="abNome"></h2><p id="abEco"></p><div id="abCurso"></div>
+    <div class="acoes"><button class="cheio" id="addRep">Salvar no meu repertório</button><button id="zerar">Posição inicial</button></div>
     <h3>Continuações</h3><p id="abQuem"></p><ol id="cont" class="lista"></ol>
-    <ol id="lancesA" class="lances"></ol>
-    <h3><label for="busca">Buscar abertura</label></h3><input id="busca" type="search" placeholder="Nome, ECO ou lances: siciliana, B90, e4 c5" autocomplete="off">
-    <p id="buscaT"></p><ol id="achados" class="lista rola"></ol>
+    <h3><label for="busca">Buscar abertura</label></h3><label class="busca"><svg class="ic"><use href="#i-busca"/></svg><input id="busca" type="search" placeholder="siciliana, B90 ou e4 c5" autocomplete="off"></label>
+    <p id="buscaT"></p><ol id="achados" class="lista"></ol>
+  </div></section>
+
+  <section id="motor" aria-label="Stockfish">
+    <ol id="lances" class="lances"></ol>
+    <div id="motorC"><button id="ligar" role="switch" aria-checked="false"><i></i>Stockfish</button><small id="prof"></small><button id="fundo" hidden>Ir mais fundo</button><label class="mini">Linhas <select id="mpv"><option>1<option>2<option>3<option>4<option>5</select></label></div>
+    <ol id="linhas"></ol>
+    <div class="ferr" id="nav"><button class="q" id="girar" aria-label="Girar o tabuleiro"><svg class="ic"><use href="#i-girar"/></svg></button><span></span><button class="q" id="ini" aria-label="Início"><svg class="ic"><use href="#i-ini"/></svg></button><button class="q" id="ant" aria-label="Lance anterior"><svg class="ic"><use href="#i-ant"/></svg></button><button class="q" id="seg" aria-label="Próximo lance"><svg class="ic"><use href="#i-seg"/></svg></button><button class="q" id="fim" aria-label="Fim"><svg class="ic"><use href="#i-fim"/></svg></button></div>
   </section>
-  <section id="p-treino" hidden>
-    <div id="sessao" aria-live="polite" hidden></div>
-    <h2>Seu repertório</h2>
-    <div id="repVazio"><p>Monte uma linha em Aberturas e toque em “Treinar esta linha”. Aqui o tabuleiro joga pelo adversário e você precisa lembrar os seus lances. O que você erra volta logo; o que acerta volta em 1, 3, 7, 14, 30 e 60 dias.</p><button class="cheio" id="irAb">Escolher uma abertura</button></div>
-    <button class="cheio" id="treinar" hidden></button>
-    <ol id="repLista" class="lista"></ol><p id="repOnde"></p>
-  </section>
-  <section id="p-partidas" hidden>
-    <h2>Importar do chess.com</h2>
+</div>
+</main>
+
+<main id="t-partidas" class="folha" hidden>
+  <div class="duas">
+  <aside>
+    <h2>Trazer partidas</h2>
     <div class="pc">
       <label for="usuarios">Usuários no chess.com, separados por vírgula</label><input id="usuarios" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="voce, seu_irmao">
       <div class="acoes"><button class="cheio" id="salvarU">Salvar e importar</button><button id="sincronizar">Sincronizar agora</button></div>
       <p id="syncT" role="status"></p>
-      <div class="acoes"><button id="analisar10">Analisar as 10 mais recentes</button><button id="pararFila" hidden>Parar análises</button><small id="filaT"></small></div>
-      <div class="acoes"><label class="mini">Núcleos do processador <select id="nucleos"></select></label><small id="motorT"></small></div>
-      <p id="redeT"></p>
     </div>
     <div class="web">
     <label for="usuario">Usuário no chess.com</label><input id="usuario" autocomplete="off" autocapitalize="none" spellcheck="false">
     <div id="meses" hidden><p>Baixe o arquivo de um mês e abra aqui embaixo:</p><div class="acoes" id="mesesL"></div></div>
     </div>
     <label for="arq">Arquivo .pgn, um ou vários</label><input id="arq" type="file" accept=".pgn,.txt,.json" multiple>
-    <label for="pgn">Ou cole o PGN</label><textarea id="pgn" rows="4" spellcheck="false" placeholder="No chess.com: Compartilhar, PGN, Copiar"></textarea>
+    <label for="pgn">Ou cole o PGN</label><textarea id="pgn" rows="5" spellcheck="false" placeholder="No chess.com: Compartilhar, PGN, Copiar"></textarea>
     <div class="acoes"><button class="cheio" id="importar">Importar</button><small id="impT"></small></div>
+    <div class="pc"><h3>Motor neste PC</h3><label class="mini">Núcleos do processador <select id="nucleos"></select></label><p><small id="motorT"></small></p><p id="redeT"></p></div>
+  </aside>
+  <div>
+    <div id="semJogos"><h2>Suas partidas aparecem aqui</h2><p>Com elas, o app mostra seu resultado em cada abertura e em que lance você sai da linha.</p></div>
     <div id="temJogos" hidden>
-      <div class="filtros"><label>Jogador <select id="jogador"></select></label><label>Cor <select id="fCor"><option value="">Todas<option value="w">Brancas<option value="b">Pretas</select></label><label>Ritmo <select id="fRitmo"><option value="">Todos<option>Bullet<option>Blitz<option>Rápida<option>Diário</select></label></div>
+      <div class="filtros"><h2 id="jogosT"></h2><label>Jogador <select id="jogador"></select></label><label>Cor <select id="fCor"><option value="">Todas<option value="w">Brancas<option value="b">Pretas</select></label><label>Ritmo <select id="fRitmo"><option value="">Todos<option>Bullet<option>Blitz<option>Rápida<option>Diário</select></label></div>
+      <div class="acoes pc"><button id="analisar10">Analisar as 10 mais recentes</button><button id="pararFila" hidden>Parar análises</button><small id="filaT"></small></div>
       <div id="desemp"><h3>Aproveitamento por abertura</h3><ol id="fam"></ol></div>
-      <h3 id="jogosT"></h3><ol id="jogos" class="lista"></ol><button id="mais" hidden>Mostrar mais</button>
-      <p class="web">As partidas e análises ficam só neste navegador.</p><p class="pc">As partidas e análises ficam só neste PC.</p>
+      <h3>Lista</h3><ol id="jogos" class="lista"></ol><button id="mais" hidden>Mostrar mais</button>
+      <p class="web rodape">As partidas e análises ficam só neste navegador.</p><p class="pc rodape">As partidas e análises ficam só neste PC.</p>
     </div>
-  </section>
-</div>
+  </div></div>
 </main>
-<footer>Avaliação: <a href="https://github.com/nmrugg/stockfish.js">Stockfish 19 lite</a> (GPLv3). Livro: <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> (CC0). Peças: Colin M.L. Burnett (GPLv2+). As classes dos lances são aproximações e não batem exatamente com as do chess.com.</footer>
+
+<footer id="creditos">Avaliação: <a href="https://github.com/nmrugg/stockfish.js">Stockfish 19</a> (GPLv3). Livro: <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> (CC0). Peças: Colin M.L. Burnett (GPLv2+). Fonte: <a href="https://github.com/googlefonts/onest">Onest</a> (OFL). As classes dos lances são aproximações e não batem exatamente com as do chess.com.</footer>
+</div>
 <p id="aviso" role="status" hidden></p>
 <!--local-->
 <script type="module" src="app.js"></script>
